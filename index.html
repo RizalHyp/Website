@@ -149,6 +149,13 @@ audio{width:100%}
 #splash small{display:block;margin-top:6px;color:#9fb8c4;font:500 14px Figtree,system-ui,sans-serif}
 @keyframes spOut{to{opacity:0;visibility:hidden}}
 .wd{animation-delay:calc(.2s + var(--i)*.07s)}
+
+.bars{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:10px}
+.bw{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mut)}
+.bar{width:100%;background:var(--lagoon);border-radius:6px 6px 0 0;min-height:2px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:14px}
+.kpi div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}.kpi b{display:block;font:800 26px 'Bricolage Grotesque'}.kpi small{color:var(--mut)}
+.ls{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
 </style>
 </head>
 <body>
@@ -173,7 +180,7 @@ audio{width:100%}
 <div class="panel" style="max-width:560px"><label>Kode akses</label><input id="mk" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase"><p style="margin-top:14px"><button class="btn" data-a="mopen" type="button">Buka materi</button></p><div id="mres" style="margin-top:12px;color:var(--mut)"></div></div></div></section>
 <section id="bayar"><div class="w"><h2>Informasi pembayaran</h2><p class="sub">Transfer hanya ke rekening resmi di bawah ini, lalu kirim bukti ke WhatsApp.</p><div class="pay" id="pay"></div></div></section>
 <section id="lokasi" style="padding-top:0"><div class="w"><h2>Lokasi</h2><p class="sub" id="locAddr" style="white-space:pre-line"></p><a class="btn alt" id="locMap" style="display:none">Buka di Google Maps</a></div></section>
-<footer><div class="w"><span class="flogo"><img id="logoF" alt="" width="34" height="34"><span id="fAddr"></span></span><div class="soc footer-soc" id="socF"></div><span>© 2026 Rizal Hypno Center · <a href="#admin">Admin</a></span></div></footer>
+<footer><div class="w"><span class="flogo"><img id="logoF" alt="" width="34" height="34"><span id="fAddr"></span></span><div class="soc footer-soc" id="socF"></div><span>© 2026 Rizal Hypno Center · <a href="#admin">Admin</a></span><small style="flex-basis:100%;opacity:.75">Situs ini mencatat statistik kunjungan secara anonim, tanpa nama dan alamat IP.</small></div></footer>
 </div>
 
 <div id="admin"><div class="w">
@@ -389,10 +396,33 @@ function serverUI(){
   const sec=D.servers.map((s,i)=>`<div class="panel"><b>${esc(s.label||'Server')}</b> ${act===s.id?on:''}${F('Nama server','servers.'+i+'.label')}${F('URL Web app (berakhiran /exec)','servers.'+i+'.url')}<label>Password admin server ini (tidak disimpan)</label><input type="password" data-spw="${s.id}" value="${esc(SPW[s.id]||'')}" autocomplete="off"><p style="margin-top:6px"><span id="si${i}" style="color:var(--mut)"></span></p><p style="margin-top:10px"><button class="btn sm alt" data-a="sinfo" data-i="${i}">Cek penyimpanan</button> ${act===s.id?'':`<button class="btn sm" data-a="sact" data-i="${i}">Pakai untuk unggahan baru</button> `}<button class="btn sm red" data-a="del" data-k="servers" data-i="${i}">Hapus</button></p></div>`).join('');
   return '<p class="sub" style="margin-bottom:14px">Kalau Drive hampir penuh, tambahkan server dari akun Google lain. Foto, poster, musik, dan video yang diunggah berikutnya disimpan di server aktif. File lama tetap di tempatnya dan tetap tampil. Pengaturan web, sertifikat, dan materi tetap di server utama.</p>'+main+sec+'<button class="btn" data-a="add-v">+ Tambah server (akun Google lain)</button>';
 }
+/* ===== Statistik pengunjung ===== */
+let ST=null,STL=0;
+const jk=i=>new Date(Date.now()-i*864e5).toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'});
+async function loadST(){try{const r=await post({action:'stats'});if(r.error)throw r.error;ST=r}catch(e){ST={};msg('Gagal memuat statistik. Pastikan Code.gs terbaru sudah di-deploy (New version).')}adm()}
+function statUI(){
+  const days=ST.days||{},vis=ST.vis||{};
+  const sum=n=>{let v=0;const u=new Set();for(let i=0;i<n;i++){const d=days[jk(i)];if(d){v+=d.v;d.u.forEach(x=>u.add(x))}}return[v,u.size]};
+  const tot=Object.values(days).reduce((a,d)=>a+d.v,0),[t1,u1]=sum(1),[t7,u7]=sum(7),[t30,u30]=sum(30);
+  const kp=(l,v,u)=>`<div><small>${l}</small><b>${v}</b><small>${u!==undefined?u+' pengunjung unik':''}</small></div>`;
+  const vals=[];for(let i=13;i>=0;i--){const d=days[jk(i)];vals.push([jk(i).slice(8),d?d.v:0])}
+  const mx=Math.max(1,...vals.map(x=>x[1]));
+  const agg=f=>{const o={};for(let i=0;i<30;i++){const d=days[jk(i)];if(d&&d[f])for(const k in d[f])o[k]=(o[k]||0)+d[f][k]}return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+  const ls=(a,n,fm)=>a.slice(0,n).map(([k,v])=>`<div class="ls"><span>${esc(fm?fm(k):k)}</span><b>${v}</b></div>`).join('')||'<div style="color:var(--mut)">Belum ada data.</div>';
+  const fd=t=>new Date(t).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const rc=(ST.recent||[]).slice(0,30).map(r=>{const v=vis[r.vid]||{};return `<div class="ls" style="display:block"><b>#${esc(String(r.vid).slice(0,4).toUpperCase())}</b> · ${esc(v.dev||'-')} · ${esc(v.br||'-')} · ${esc(v.os||'-')}<br><span style="color:var(--mut);font-size:14px">Asal: ${esc(v.ref||'-')} · ${fd(r.t)} · ${v.n>1?'kunjungan ke-'+v.n:'baru'} · ${esc(v.tz||'')}</span></div>`}).join('')||'<div style="color:var(--mut)">Belum ada kunjungan tercatat.</div>';
+  const off=(()=>{try{return !!localStorage.getItem('rhc_nt')}catch(e){return false}})();
+  return `<div class="kpi">${kp('Hari ini',t1,u1)}${kp('7 hari',t7,u7)}${kp('30 hari',t30,u30)}${kp('Total tercatat',tot)}</div>
+<div class="panel"><b>Kunjungan 14 hari terakhir</b><div class="bars">${vals.map(([d,v])=>`<div class="bw" title="${v} kunjungan"><span>${v||''}</span><div class="bar" style="height:${Math.round(v/mx*100)*0.8}%"></div><span>${d}</span></div>`).join('')}</div></div>
+<div class="row"><div class="panel"><b>Perangkat (30 hari)</b>${ls(agg('dev'),6)}</div><div class="panel"><b>Asal pengunjung (30 hari)</b>${ls(agg('ref'),8)}</div></div>
+<div class="row"><div class="panel"><b>Jam paling ramai (WIB)</b>${ls(agg('hr'),5,k=>k+':00')}</div><div class="panel"><b>Tombol yang diklik (30 hari)</b>${ls(agg('ev'),8)}</div></div>
+<div class="panel"><b>Pengunjung terbaru</b><p style="color:var(--mut);font-size:14px;margin:4px 0 8px">Pengunjung dicatat anonim: kode acak, jenis perangkat, dan asal link. Nama dan alamat IP tidak tersedia.</p>${rc}</div>
+<p><button class="btn sm alt" data-a="sreload">Muat ulang</button> <button class="btn sm ${off?'':'alt'}" data-a="ntoggle">${off?'Perangkat ini TIDAK dihitung (klik untuk menghitung lagi)':'Jangan hitung kunjungan dari perangkat ini'}</button></p>`;
+}
 /* ===== Admin ===== */
 const F=(l,p,t)=>`<label>${l}</label>${t==='area'?`<textarea rows="4" data-p="${p}">${esc(get(p))}</textarea>`:`<input data-p="${p}" value="${esc(get(p))}">`}`;
 const IMG=(l,p)=>`<label>${l}</label><img class="thumb" src="${esc(get(p))}" alt="" ${get(p)?'':'hidden'}><input type="file" accept="image/*" data-up="${p}">`;
-const TABS={layanan:'Layanan',jenis:'Jenis layanan',profil:'Profil & foto',alamat:'Alamat',ticker:'Running text',galeri:'Galeri',artikel:'Artikel',media:'Musik & video',sertifikat:'Sertifikat',materi:'Materi',bayar:'Pembayaran',server:'Server penyimpanan'};
+const TABS={layanan:'Layanan',jenis:'Jenis layanan',profil:'Profil & foto',alamat:'Alamat',ticker:'Running text',galeri:'Galeri',artikel:'Artikel',media:'Musik & video',sertifikat:'Sertifikat',materi:'Materi',bayar:'Pembayaran',server:'Server penyimpanan',statistik:'Statistik'};
 function adm(){
   $('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="chip ${tab===k?'on':''}" data-t="${k}">${v}</button>`).join('');
   let h='';
@@ -402,6 +432,8 @@ function adm(){
     h='<div class="panel">'+D.types.map((t,i)=>`<div class="row" style="align-items:end;margin-bottom:8px"><div>${F('Nama jenis',`types.${i}.name`)}</div><div><button class="btn sm red" data-a="del" data-k="types" data-i="${i}">Hapus</button></div></div>`).join('')+'</div><button class="btn" data-a="add-t">+ Tambah jenis</button>';
   }else if(tab==='profil'){
     h='<div class="panel">'+IMG('Foto profil','profile.photo')+F('Nama & gelar','profile.name')+F('Peran / jabatan','profile.role')+F('Judul utama (hero)','profile.tagline')+F('Kalimat pendukung hero','profile.sub','area')+F('Angka kepercayaan','profile.stat')+F('Tentang (profil)','profile.bio','area')+F('Nomor WhatsApp (format 62…)','profile.wa')+F('Link formulir pendaftaran terapi','profile.formUrl')+F('Link formulir pendaftaran pelatihan','profile.trainUrl')+F('Link Instagram','profile.ig')+F('Link TikTok','profile.tt')+F('Link YouTube','profile.yt')+'</div>';
+  }else if(tab==='statistik'){
+    if(ST===null){h='<div class="panel">Memuat statistik…</div>';if(!STL){STL=1;loadST()}}else h=statUI();
   }else if(tab==='server'){
     h=serverUI();
   }else if(tab==='ticker'){
@@ -477,6 +509,8 @@ document.addEventListener('click',async e=>{
   if(a==='gimg'){const g=D.gallery[I];$('#cmImg').src=g.img;$('#cmAct').innerHTML=(g.cap?`<span style="color:var(--mut)">${esc(g.cap)}</span>`:'')+'<button class="btn alt" data-a="cclose" type="button">Tutup</button>';$('#cm').hidden=false}
   if(a==='aopen'){const p=PS[I];$('#amImg').src=p.img||'';$('#amImg').style.display=p.img?'':'none';$('#amT').textContent=p.title;$('#amD').textContent=p.date||'';$('#amB').textContent=p.body||'';$('#am').hidden=false}
   if(a==='aclose')$('#am').hidden=true;
+  if(a==='sreload'){ST=null;STL=0;adm()}
+  if(a==='ntoggle'){try{localStorage.getItem('rhc_nt')?localStorage.removeItem('rhc_nt'):localStorage.setItem('rhc_nt','1')}catch(x){}adm()}
   if(a==='sact'){D.upSrv=I<0?'':D.servers[I].id;adm();msg('Klik Simpan agar pilihan ini tersimpan.')}
   if(a==='sinfo'){
     const s=I<0?{url:API,id:''}:D.servers[I],pw=I<0?PW:SPW[s.id],o=$(I<0?'#sim':'#si'+I);
@@ -578,6 +612,24 @@ addEventListener('resize',()=>{if(cv.clientWidth===W&&cv.clientHeight===H)return
 size();apply();
 })();
 {const mb=$('#menuBtn'),ln=$('.links'),cl=()=>{ln.classList.remove('open');mb.setAttribute('aria-expanded',false)};mb.onclick=()=>mb.setAttribute('aria-expanded',ln.classList.toggle('open'));ln.addEventListener('click',cl);addEventListener('resize',cl)}
+/* ===== Pencatat kunjungan anonim ===== */
+let TRK=null;
+(function(){
+  try{if(localStorage.getItem('rhc_nt'))return}catch(e){}
+  if(!API.startsWith('http')||location.hash==='#admin')return;
+  let vid='';try{vid=localStorage.getItem('rhc_vid');if(!vid){vid=Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);localStorage.setItem('rhc_vid',vid)}}catch(e){vid='t'+Math.random().toString(36).slice(2,8)}
+  const ua=navigator.userAgent;
+  const dev=/iPad|Tablet|Android(?!.*Mobile)/i.test(ua)?'Tablet':/Mobi|iPhone|Android/i.test(ua)?'HP':'PC';
+  const br=/Edg\//.test(ua)?'Edge':/OPR\//.test(ua)?'Opera':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'Lainnya';
+  const os=/Android/.test(ua)?'Android':/iPhone|iPad|iPod/.test(ua)?'iOS':/Windows/.test(ua)?'Windows':/Mac OS/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'Lainnya';
+  let ref='Langsung';try{if(document.referrer){const h=new URL(document.referrer).hostname.replace(/^www\./,'');if(h&&h!==location.hostname)ref=h}}catch(e){}
+  let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+  TRK=o=>{try{fetch(API,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:o.ev?'ev':'hit',vid,...o})})}catch(e){}};
+  let seen=false;try{seen=sessionStorage.getItem('rhc_s')}catch(e){}
+  if(!seen){try{sessionStorage.setItem('rhc_s','1')}catch(e){}TRK({dev,br,os,ref,tz})}
+  const L={waFab:'WhatsApp (tombol hijau)',navwa:'WhatsApp (menu)',heroWa:'WhatsApp (hero)',navForm:'Daftar terapi',heroForm:'Daftar terapi',navTrain:'Daftar pelatihan',heroTrain:'Daftar pelatihan',csearch:'Cari sertifikat',mopen:'Buka materi',kartu:'Tombol daftar di kartu layanan'};
+  document.addEventListener('click',e=>{const a=e.target.closest('#waFab,#navForm,#heroForm,#navTrain,#heroTrain,#navwa,#heroWa,.card a.btn,[data-a="csearch"],[data-a="mopen"]');if(!a||!TRK)return;const k=a.id||a.dataset.a||'kartu';TRK({ev:L[k]||k})});
+})();
 addEventListener('hashchange',route);route();load();
 </script>
 </body>
