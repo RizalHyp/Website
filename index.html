@@ -351,6 +351,51 @@ body.adm::before{display:none}
 
 #admin nav{position:static;top:auto;z-index:auto;background:transparent;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
 #admin #tabs{padding:4px 2px}
+
+/* ===== Perapian admin untuk HP ===== */
+.adx,.adm,.dg,.dc,.adt,.adx0,#tab,#tab>*{min-width:0;max-width:100%}
+.pfi img,.dc img{max-width:100%}
+@media(max-width:900px){
+ .adx{grid-template-columns:minmax(0,1fr)}
+ .adt{grid-template-columns:minmax(0,1fr)}
+ .adn{margin:0;border-radius:0}
+ #tabs{scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+ .nv{scroll-snap-align:start;padding:8px 6px;min-width:78px}
+ .adx{overflow:clip}
+}
+@media(max-width:560px){
+ #admin{padding:8px 8px 0}
+ .adx{border-radius:22px;min-height:calc(100vh - 16px)}
+ .adm{padding:16px 12px 12px}
+ .adt{gap:10px;margin-bottom:14px}
+ .adg h2{font-size:24px}
+ .srch{padding:0 14px}
+ .dg{grid-template-columns:minmax(0,1fr);gap:12px;grid-template-areas:"pf" "kp" "pg" "tq" "br" "ln" "dn" "tg" "pm"}
+ .dc{padding:16px;border-radius:22px}
+ .pf{padding:8px!important}
+ .pfi{aspect-ratio:16/10}
+ .pfi img{object-position:50% 22%}
+ .pfn{padding:12px 8px 4px}
+ .kp{gap:12px}
+ .kpi2 b{font-size:32px}
+ .bch{height:170px;gap:4px;margin-top:30px}
+ .bc{font-size:9px}
+ .sb em{top:-30px;font-size:11px;padding:3px 7px}
+ .don svg{width:130px;height:130px}
+ .tgs{min-height:0}
+ #admin .dc.pm{min-height:0}
+ #admin .panel{padding:16px;border-radius:22px}
+ .kpi{grid-template-columns:1fr 1fr}
+ #admin .bar{position:sticky;bottom:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;border-radius:22px;margin-top:16px}
+ #admin .bar .btn{padding:11px 10px;font-size:14px;text-align:center}
+ #admin .bar .btn:first-child{grid-column:1/-1}
+ #admin .bar #msg{grid-column:1/-1;text-align:center;font-size:13px}
+ #admin .bar #msg:empty{display:none}
+}
+#admin .thumb[hidden]{display:none}
+#admin .sub{font-size:14px;line-height:1.55}
+@media(max-width:900px){#tabs{-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent);padding-right:18px}}
+@media(max-width:560px){#admin .bar{padding:8px;gap:6px}#admin .bar .btn{padding:9px 8px}}
 </style>
 </head>
 <body>
@@ -681,9 +726,10 @@ function adm(){
   applyTheme();
   $('#adLg').src=LOGO;$('#adAv').src=D.profile.photo||PHOTO;
   $('#adDate').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  $('#adHi').textContent='Selamat datang, '+first();$('#adNm').textContent=first();
+  $('#adHi').textContent=tab==='dasbor'?'Selamat datang, '+first():TABS[tab];$('#adNm').textContent=first();
   if(lastTab!==tab){lastTab=tab;scrollTo({top:0})}
   $('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="nv ${tab===k?'on':''}" data-t="${k}" title="${v}" ${ASQ&&!v.toLowerCase().includes(ASQ)?'hidden':''}>${ic(k)}<span>${v}</span></button>`).join('');
+  {const on=document.querySelector('#tabs .nv.on');if(on&&innerWidth<=900)on.scrollIntoView({inline:'center',block:'nearest'})}
   let h='';
   if(tab==='dasbor'){h=dashUI()}else if(tab==='tampilan'){h=themeUI()}else if(tab==='layanan'){
     h=D.services.map((s,i)=>`<div class="panel"><div class="row"><div>${F('Nama layanan',`services.${i}.title`)}</div><div>${F('Biaya (teks bebas)',`services.${i}.price`)}</div><div><label>Jenis</label><select data-p="services.${i}.type">${D.types.map(t=>`<option value="${esc(t.id)}" ${t.id===s.type?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div></div>${F('Deskripsi',`services.${i}.desc`,'area')}${IMG('Poster biaya / brosur',`services.${i}.poster`)}<p style="margin-top:12px"><button class="btn sm red" data-a="del" data-k="services" data-i="${i}">Hapus layanan</button></p></div>`).join('')+'<button class="btn" data-a="add-s">+ Tambah layanan</button>';
