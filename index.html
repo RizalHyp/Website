@@ -876,7 +876,7 @@ function courseUI(){
 <label>Materi: file PDF atau PPT/PPTX (maks. 8 MB)</label><input type="file" accept=".pdf,.pptx" data-ccmat="${i}"><p class="sub" style="margin:6px 0">${fi}</p><p class="sub">PDF tampil lengkap dengan gambarnya. PPTX tampil sebagai teks tiap slide (gambar tidak ikut); untuk tampilan lengkap, ekspor PPT ke PDF.</p>
 ${FC('Catatan tambahan (teks, opsional)',`mods.${i}.materi`,'area')}
 <label>Poster</label>${m.poster?`<img class="thumb" src="${esc(m.poster)}" alt="">`:''}<input type="file" accept="image/*" data-ccup="mods.${i}.poster">
-<h4 style="margin:18px 0 8px">Soal dari materi (AI)</h4><div class="row"><div><label>Jumlah soal AI per bank (3-25)</label><input type="number" id="gn${i}" value="12" min="3" max="25"></div></div><p style="margin-top:10px"><button class="btn sm" data-a="cgen" data-i="${i}" type="button">Buat soal pretes dan postes dengan AI</button> <span id="gs${i}" class="sub"></span></p><p class="sub">AI membuat dua bank soal berbeda dari teks materi. Periksa benar-salahnya sebelum disimpan, karena AI bisa keliru.</p>
+<h4 style="margin:18px 0 8px">Soal dari materi (AI)</h4><div class="row"><div><label>Jumlah soal AI per bank (3-25)</label><input type="number" id="gn${i}" value="12" min="3" max="25"></div></div><p style="margin-top:10px"><button class="btn sm" data-a="cgen" data-i="${i}" type="button">Buat soal pretes dan postes dengan AI</button> <span id="gs${i}" class="sub"></span></p><p class="sub">AI membuat dua bank soal berbeda dari teks materi. Periksa benar-salahnya sebelum disimpan, karena AI bisa keliru. Tanpa kunci AI, soal dibuat otomatis dalam bentuk isian kalimat dari teks materi (lebih sederhana).</p>
 <h4 style="margin:18px 0 8px">Bank soal pretes (${(m.qpre||[]).length})</h4>${qEd(i,'qpre')}
 <h4 style="margin:18px 0 8px">Bank soal postes (${(m.qpost||[]).length})</h4>${qEd(i,'qpost')}</div>`}).join('');
   return set+mods+'<button class="btn" data-a="cmadd" type="button">+ Tambah modul</button>';
@@ -886,6 +886,39 @@ function cpUI(){
   const nm={};if(CC)CC.mods.forEach(m=>{nm[m.id]=m.title});
   const rows=CP.map((s,i)=>`<div class="panel"><b>${esc(s.name)}</b> <span class="tag">${s.done?'Selesai · '+esc(s.no):'Sedang belajar'}</span><p class="sub" style="margin:6px 0">Kode ${esc(s.id)} · mulai ${fd(s.start)}${s.wa?` · <a href="https://wa.me/${esc(String(s.wa).replace(/^0/,'62').replace(/\D/g,''))}" style="color:var(--ac)">WhatsApp</a>`:''}</p><p style="font-size:14px">${Object.entries(s.mods||{}).map(([id,x])=>esc(nm[id]||id)+': pretes '+(x.pre==null?'-':x.pre)+' · postes terbaik '+(x.best||0)+' ('+(x.tries||0)+'x)'+(x.read?' · baca':'')+(x.post?' · poster':'')+((x.leaves||0)?' · keluar halaman saat tes '+x.leaves+'x':'')).join('<br>')||'Belum mengerjakan modul.'}</p>${s.maps?`<p style="font-size:14px">Ulasan Maps: ${s.maps.stars} bintang</p>`:''}${s.fb?`<p style="font-size:14px">Ulasan belajar: ${s.fb.stars} bintang${s.fb.txt?' · "'+esc(s.fb.txt)+'"':''}</p>`:''}<p style="margin-top:10px"><button class="btn sm red" data-a="cpdel" data-i="${i}" type="button">Hapus</button></p></div>`).join('')||'<div class="empty">Belum ada peserta.</div>';
   return `<p class="sub" style="margin-bottom:12px">Peserta pelatihan mandiri, terbaru di atas (${CP.length} peserta, ${CP.filter(s=>s.done).length} selesai).</p><p style="margin-bottom:14px"><button class="btn sm alt" data-a="cpreload" type="button">Muat ulang</button></p>`+rows;
+}
+/* ===== Pembuat soal otomatis tanpa AI (isian kalimat) ===== */
+const STOPW=new Set('yang dan di ke dari untuk pada dengan atau adalah itu ini dalam akan juga serta oleh agar sebagai dapat bisa tidak lebih karena sehingga ketika saat setelah sebelum antara para suatu tersebut merupakan yaitu yakni hingga namun tetapi jika maka dimana bagi setiap semua dapat harus perlu sangat banyak lainnya'.split(' '));
+function ruleGen(text,n){
+  const sents=[];
+  String(text).split(/\n+/).forEach(line=>{(line.match(/[^.!?]+[.!?]?/g)||[]).forEach(s=>{s=s.replace(/\s+/g,' ').trim();const w=s.split(' ').length;if(w>=6&&w<=34&&s.length<=260)sents.push(s)})});
+  const cl=w=>w.replace(/[^\p{L}\p{N}%-]/gu,'');
+  const cands=s=>{const out=[];s.split(' ').forEach((w,i)=>{const c=cl(w);if(!c)return;const low=c.toLowerCase();
+    if(/^\d/.test(c)&&/\d{2}|%/.test(c))out.push({t:c,k:'num',len:c.length});
+    else if(c.length>=6&&!STOPW.has(low)&&!/^\d/.test(c))out.push({t:c,k:/^\p{Lu}/u.test(c)&&i>0?'cap':'w',len:c.length})});return out};
+  const per=sents.map(cands),pool={num:new Set(),cap:new Set(),w:new Set()};
+  per.forEach(cs=>cs.forEach(c=>pool[c.k].add(c.t)));
+  const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const vc=t=>/^(me|mem|men|meng|meny|ber|ter|di|per)/i.test(t)?'v':/an$/i.test(t)?'a':'n',used=new Set(),res=[];
+  sents.forEach((s,si)=>{
+    const cs=per[si].filter(c=>!used.has(c.t.toLowerCase()));if(!cs.length)return;
+    const pick=cs.find(c=>c.k==='cap')||cs.find(c=>c.k==='num')||cs.slice().sort((a,b)=>(vc(a.t)==='v')-(vc(b.t)==='v')||b.len-a.len)[0];
+    const low=s.toLowerCase();
+    let src=pool[pick.k==='cap'?'cap':pick.k];
+    let ds=[...src].filter(t=>t!==pick.t&&!low.includes(t.toLowerCase())&&t.length>=pick.len*.6&&t.length<=pick.len*1.7);
+    if(ds.length<3&&pick.k==='cap')ds=ds.concat([...pool.w].filter(t=>!low.includes(t.toLowerCase())&&t.length>=pick.len*.6&&t.length<=pick.len*1.7&&/^\p{Lu}/u.test(t)));
+    if(pick.k==='w'){ds=ds.filter(t=>t[0]===t[0].toLowerCase());const same=ds.filter(t=>vc(t)===vc(pick.t));if(same.length>=3)ds=same}
+    ds=shuf([...new Set(ds)]).slice(0,3);if(ds.length<3)return;
+    const re=new RegExp('(^|[^\\p{L}\\p{N}])'+pick.t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\\p{N}])','u');
+    if(!re.test(s))return;
+    const q='Lengkapi kalimat berikut: '+s.replace(re,'$1_____');
+    const opts=shuf([pick.t,...ds]);used.add(pick.t.toLowerCase());
+    res.push({pos:si,q:q.slice(0,300),o:opts,a:opts.indexOf(pick.t)});
+  });
+  if(!res.length)return [];
+  const want=Math.min(n,res.length),step=res.length/want,out=[];
+  for(let i=0;i<want;i++)out.push(res[Math.floor(i*step)]);
+  return out.map(x=>({q:x.q,o:x.o,a:x.a}));
 }
 /* ===== Admin ===== */
 const F=(l,p,t)=>`<label>${l}</label>${t==='area'?`<textarea rows="4" data-p="${p}">${esc(get(p))}</textarea>`:`<input data-p="${p}" value="${esc(get(p))}">`}`;
@@ -1045,8 +1078,17 @@ document.addEventListener('click',async e=>{
     const m=CC.mods[I],o=$('#gs'+I),per=Math.max(3,Math.min(25,+$('#gn'+I).value||12)),text=((m.file&&m.file.text)||'')+'\n'+(m.materi||'');
     if(text.trim().length<200){o.textContent='Unggah materi PDF atau PPTX dulu (teksnya belum ada atau terlalu sedikit, PDF hasil scan tidak terbaca).';return}
     o.textContent='AI sedang membuat soal… (bisa 20 sampai 60 detik)';
-    try{const r=await post({action:'course_gen',text:text.slice(0,24000),n:per*2});if(r.error)throw r.error;const h2=Math.floor(r.qs.length/2);m.qpre=r.qs.slice(0,h2);m.qpost=r.qs.slice(h2);CCD=true;adm();msg('Soal dibuat: '+m.qpre.length+' pretes dan '+m.qpost.length+' postes. Periksa lalu klik Simpan.')}
-    catch(x){o.textContent='Gagal: '+x}
+    try{
+      let qs,mode='AI';
+      const r=await post({action:'course_gen',text:text.slice(0,24000),n:per*2});
+      if(r.error){
+        if(!/kunci AI/i.test(String(r.error)))throw r.error;
+        mode='otomatis tanpa AI';qs=ruleGen(text,per*2);
+        if(qs.length<4)throw 'Teks materi terlalu pendek atau kalimatnya tidak cukup untuk dibuat soal otomatis. Tambahkan isi materi, atau isi kunci AI (GEMINI_API_KEY gratis) agar AI yang membuat soal.';
+      }else qs=r.qs;
+      const h2=Math.floor(qs.length/2);m.qpre=qs.slice(0,h2);m.qpost=qs.slice(h2);CCD=true;adm();
+      msg('Soal dibuat ('+mode+'): '+m.qpre.length+' pretes dan '+m.qpost.length+' postes. '+(mode==='AI'?'':'Bentuknya isian kalimat. ')+'Periksa lalu klik Simpan.');
+    }catch(x){o.textContent='Gagal: '+x}
   }
   if(a==='ccreload'){CC=null;CCL=0;CCE=0;adm()}
   if(a==='cpreload'){CP=null;CPL=0;adm()}
