@@ -470,6 +470,20 @@ body.adm::before{display:none}
 .scb{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 #sc nav{position:static;top:auto;z-index:auto;background:transparent;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0 0 0}
 .scn{padding:4px 0 14px}
+
+/* ===== Tes dan materi: anti salin ===== */
+.sc.noc,.sc.noc *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sc.noc canvas,.sc.noc img{pointer-events:none}
+.sc.noc img[data-a]{pointer-events:auto}
+.sctest{position:relative}
+.scwm{position:absolute;inset:0;pointer-events:none;background-repeat:repeat;z-index:4}
+.qq label canvas{display:block}
+.qq label{align-items:center}
+#scSh{position:fixed;inset:0;z-index:30;background:#141414;color:#fff;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:17px;line-height:1.6}
+.scmv canvas{display:block;border-radius:10px;margin:0 auto 12px;background:#fff;max-width:100%}
+.scslide{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:16px;margin:0 0 12px}
+.scslide small{color:#8cc36e;display:block;margin-bottom:6px}
+@media print{body>*{display:none!important}}
 </style>
 </head>
 <body>
@@ -834,23 +848,43 @@ function chatUI(){
 }
 /* ===== Pelatihan mandiri (admin) ===== */
 let CC=null,CCL=0,CCE=0,CCD=false,CP=null,CPL=0;
-const CCDEF=()=>({on:false,title:'Pelatihan Mandiri',intro:'Belajar kapan saja: pretes, materi, poster, ulasan, lalu dapatkan sertifikat.',certTitle:'Pelatihan Mandiri',mapsUrl:'',mapsMin:4,fbMin:4,mods:[{id:'m1',title:'Modul 1',pass:80,materi:'',poster:'',qs:[]},{id:'m2',title:'Modul 2',pass:75,materi:'',poster:'',qs:[]}]});
+const CCDEF=()=>({on:false,title:'Pelatihan Mandiri',intro:'Belajar kapan saja: pretes, materi, poster, ulasan, lalu dapatkan sertifikat.',certTitle:'Pelatihan Mandiri',mapsUrl:'',mapsMin:4,fbMin:4,mods:[{id:'m1',title:'Modul 1',pass:80,take:10,materi:'',poster:'',file:null,qpre:[],qpost:[]},{id:'m2',title:'Modul 2',pass:75,take:10,materi:'',poster:'',file:null,qpre:[],qpost:[]}]});
 const setC=(p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((o,x)=>o[x],CC)[l]=v};
 const getC=p=>p.split('.').reduce((o,k)=>o?.[k],CC);
 const FC=(l,p,t)=>`<label>${l}</label>`+(t==='area'?`<textarea rows="${/materi/.test(p)?8:3}" data-cc="${p}">${esc(getC(p))}</textarea>`:`<input ${t==='num'?'type="number" min="0" max="100" data-num="1" ':''}data-cc="${p}" value="${esc(getC(p))}">`);
-async function loadCC(){try{const r=await post({action:'course_cfg_get'});if(r.error)throw r.error;CC=r.cfg&&r.cfg.mods?r.cfg:CCDEF();CCE=0}catch(e){CCE=1;msg('Gagal memuat pelatihan mandiri. Pastikan Code.gs terbaru sudah di-deploy.')}adm()}
+async function loadCC(){try{const r=await post({action:'course_cfg_get'});if(r.error)throw r.error;CC=r.cfg&&r.cfg.mods?r.cfg:CCDEF();CC.mods.forEach(m=>{m.qpre=m.qpre||[];m.qpost=(m.qpost&&m.qpost.length)?m.qpost:(m.qs||[]);m.take=m.take||10;m.file=m.file||null});CCE=0}catch(e){CCE=1;msg('Gagal memuat pelatihan mandiri. Pastikan Code.gs terbaru sudah di-deploy.')}adm()}
 async function loadCP(){try{const r=await post({action:'course_prog'});if(r.error)throw r.error;CP=r.list||[]}catch(e){CP=[];msg('Gagal memuat peserta. Pastikan Code.gs terbaru sudah di-deploy.')}adm()}
+async function pdfLoad(){if(!window.pdfjsLib){await loadLib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}}
+async function pdfText(buf){await pdfLoad();const pdf=await pdfjsLib.getDocument({data:buf.slice(0)}).promise;let t='';for(let i=1;i<=Math.min(pdf.numPages,120);i++){const pg=await pdf.getPage(i),c=await pg.getTextContent();t+=c.items.map(x=>x.str).join(' ')+'\n'}return{text:t,pages:pdf.numPages}}
+async function pptxSlides(buf){
+  if(!window.JSZip)await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  const z=await JSZip.loadAsync(buf),num=n=>parseInt(n.match(/(\d+)\.xml/)[1]);
+  const names=Object.keys(z.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>num(a)-num(b)),out=[];
+  for(const n of names){const x=await z.files[n].async('string');out.push([...x.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m=>m[1].replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'")).join(' ').trim())}
+  return out.filter(s=>s);
+}
+function qEd(i,key){
+  const arr=CC.mods[i][key]||(CC.mods[i][key]=[]);
+  return arr.map((q,j)=>`<div class="panel" style="margin:0 0 10px">${FC('Pertanyaan '+(j+1),`mods.${i}.${key}.${j}.q`)}${['A','B','C','D'].map((L,k)=>FC('Pilihan '+L,`mods.${i}.${key}.${j}.o.${k}`)).join('')}<label>Jawaban benar</label><select data-cc="mods.${i}.${key}.${j}.a" data-num="1">${['A','B','C','D'].map((L,k)=>`<option value="${k}" ${q.a===k?'selected':''}>${L}</option>`).join('')}</select><p style="margin-top:10px"><button class="btn sm red" data-a="cqdel" data-i="${i}" data-j="${j}" data-k="${key}" type="button">Hapus soal</button></p></div>`).join('')+`<button class="btn sm" data-a="cqadd" data-i="${i}" data-k="${key}" type="button">+ Tambah soal manual</button>`;
+}
 function courseUI(){
   const c=CC;
-  const set=`<div class="panel"><b>Pengaturan pelatihan mandiri</b><label class="chk"><input type="checkbox" data-cc="on" ${c.on?'checked':''}> Buka untuk umum (tampil di web)</label>${FC('Judul pelatihan','title')}${FC('Pengantar singkat','intro','area')}${FC('Judul di sertifikat','certTitle')}${FC('Link ulasan Google Maps (kosongkan untuk melewati langkah ini)','mapsUrl')}<div class="row"><div>${FC('Minimal bintang ulasan Google Maps (1-5)','mapsMin','num')}</div><div>${FC('Minimal bintang ulasan pembelajaran (1-5)','fbMin','num')}</div></div><p class="sub" style="margin-top:10px">Catatan: web tidak bisa memeriksa apakah ulasan Google Maps benar-benar terkirim, jadi bintang berdasarkan pengakuan peserta. Kebijakan Google juga melarang imbalan untuk ulasan dan menyaring hanya ulasan positif. Untuk Google Maps, minimal 1 bintang lebih aman bagi profil bisnis Anda. Klik Simpan agar tersimpan.</p></div>`;
-  const mods=c.mods.map((m,i)=>`<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>Modul ${i+1}</b><button class="btn sm red" data-a="cmdel" data-i="${i}" type="button">Hapus modul</button></div>${FC('Judul modul',`mods.${i}.title`)}${FC('Nilai minimal lulus (0-100)',`mods.${i}.pass`,'num')}${FC('Materi (teks)',`mods.${i}.materi`,'area')}<label>Poster</label>${m.poster?`<img class="thumb" src="${esc(m.poster)}" alt="">`:''}<input type="file" accept="image/*" data-ccup="mods.${i}.poster">
-<h4 style="margin:18px 0 8px">Soal pretes (${m.qs.length})</h4>${m.qs.map((q,j)=>`<div class="panel" style="margin:0 0 10px">${FC('Pertanyaan '+(j+1),`mods.${i}.qs.${j}.q`)}${['A','B','C','D'].map((L,k)=>FC('Pilihan '+L,`mods.${i}.qs.${j}.o.${k}`)).join('')}<label>Jawaban benar</label><select data-cc="mods.${i}.qs.${j}.a" data-num="1">${['A','B','C','D'].map((L,k)=>`<option value="${k}" ${q.a===k?'selected':''}>${L}</option>`).join('')}</select><p style="margin-top:10px"><button class="btn sm red" data-a="cqdel" data-i="${i}" data-j="${j}" type="button">Hapus soal</button></p></div>`).join('')}<button class="btn sm" data-a="cqadd" data-i="${i}" type="button">+ Tambah soal</button></div>`).join('');
+  const set=`<div class="panel"><b>Pengaturan pelatihan mandiri</b><label class="chk"><input type="checkbox" data-cc="on" ${c.on?'checked':''}> Buka untuk umum (tampil di web)</label>${FC('Judul pelatihan','title')}${FC('Pengantar singkat','intro','area')}${FC('Judul di sertifikat','certTitle')}${FC('Link ulasan Google Maps (kosongkan untuk melewati langkah ini)','mapsUrl')}<div class="row"><div>${FC('Minimal bintang ulasan Google Maps (1-5)','mapsMin','num')}</div><div>${FC('Minimal bintang ulasan pembelajaran (1-5)','fbMin','num')}</div></div><p class="sub" style="margin-top:10px">Catatan ulasan: web tidak bisa memeriksa apakah ulasan Google Maps benar-benar terkirim, jadi bintang berdasarkan pengakuan peserta. Kebijakan Google juga melarang imbalan untuk ulasan dan menyaring hanya ulasan positif, jadi untuk Google Maps minimal 1 bintang lebih aman bagi profil bisnis Anda.</p><p class="sub" style="margin-top:8px">Pengamanan tes: soal tampil sebagai gambar, diberi tanda air nama peserta, menyalin dan mencetak diblokir, layar disembunyikan saat peserta berpindah halaman, dan tiap tes memakai soal serta urutan pilihan yang diacak dari bank soal. Screenshot atau foto layar tidak bisa dicegah sepenuhnya oleh web mana pun; tanda air dan soal acak membuat bocorannya terlacak dan tidak lengkap. Klik Simpan agar semua tersimpan.</p></div>`;
+  const mods=c.mods.map((m,i)=>{
+    const f=m.file,fi=f?`Terpasang: <b>${esc(f.name)}</b> (${f.type==='pdf'?f.pages+' halaman PDF':f.pages+' slide PPT'}, ${(f.text||'').length.toLocaleString('id-ID')} karakter teks)`:'Belum ada file materi.';
+    return `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>Modul ${i+1}</b><button class="btn sm red" data-a="cmdel" data-i="${i}" type="button">Hapus modul</button></div>${FC('Judul modul',`mods.${i}.title`)}<div class="row"><div>${FC('Nilai minimal postes agar lulus (0-100)',`mods.${i}.pass`,'num')}</div><div>${FC('Jumlah soal per tes (diacak dari bank soal)',`mods.${i}.take`,'num')}</div></div>
+<label>Materi: file PDF atau PPT/PPTX (maks. 8 MB)</label><input type="file" accept=".pdf,.pptx" data-ccmat="${i}"><p class="sub" style="margin:6px 0">${fi}</p><p class="sub">PDF tampil lengkap dengan gambarnya. PPTX tampil sebagai teks tiap slide (gambar tidak ikut); untuk tampilan lengkap, ekspor PPT ke PDF.</p>
+${FC('Catatan tambahan (teks, opsional)',`mods.${i}.materi`,'area')}
+<label>Poster</label>${m.poster?`<img class="thumb" src="${esc(m.poster)}" alt="">`:''}<input type="file" accept="image/*" data-ccup="mods.${i}.poster">
+<h4 style="margin:18px 0 8px">Soal dari materi (AI)</h4><div class="row"><div><label>Jumlah soal AI per bank (3-25)</label><input type="number" id="gn${i}" value="12" min="3" max="25"></div></div><p style="margin-top:10px"><button class="btn sm" data-a="cgen" data-i="${i}" type="button">Buat soal pretes dan postes dengan AI</button> <span id="gs${i}" class="sub"></span></p><p class="sub">AI membuat dua bank soal berbeda dari teks materi. Periksa benar-salahnya sebelum disimpan, karena AI bisa keliru.</p>
+<h4 style="margin:18px 0 8px">Bank soal pretes (${(m.qpre||[]).length})</h4>${qEd(i,'qpre')}
+<h4 style="margin:18px 0 8px">Bank soal postes (${(m.qpost||[]).length})</h4>${qEd(i,'qpost')}</div>`}).join('');
   return set+mods+'<button class="btn" data-a="cmadd" type="button">+ Tambah modul</button>';
 }
 function cpUI(){
   const fd=t=>t?new Date(t).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'-';
   const nm={};if(CC)CC.mods.forEach(m=>{nm[m.id]=m.title});
-  const rows=CP.map((s,i)=>`<div class="panel"><b>${esc(s.name)}</b> <span class="tag">${s.done?'Selesai · '+esc(s.no):'Sedang belajar'}</span><p class="sub" style="margin:6px 0">Kode ${esc(s.id)} · mulai ${fd(s.start)}${s.wa?` · <a href="https://wa.me/${esc(String(s.wa).replace(/^0/,'62').replace(/\D/g,''))}" style="color:var(--ac)">WhatsApp</a>`:''}</p><p style="font-size:14px">${Object.entries(s.mods||{}).map(([id,x])=>esc(nm[id]||id)+': nilai '+(x.best||0)+(x.read?' · baca':'')+(x.post?' · poster':'')+' ('+(x.tries||0)+'x coba)').join('<br>')||'Belum mengerjakan modul.'}</p>${s.maps?`<p style="font-size:14px">Ulasan Maps: ${s.maps.stars} bintang</p>`:''}${s.fb?`<p style="font-size:14px">Ulasan belajar: ${s.fb.stars} bintang${s.fb.txt?' · "'+esc(s.fb.txt)+'"':''}</p>`:''}<p style="margin-top:10px"><button class="btn sm red" data-a="cpdel" data-i="${i}" type="button">Hapus</button></p></div>`).join('')||'<div class="empty">Belum ada peserta.</div>';
+  const rows=CP.map((s,i)=>`<div class="panel"><b>${esc(s.name)}</b> <span class="tag">${s.done?'Selesai · '+esc(s.no):'Sedang belajar'}</span><p class="sub" style="margin:6px 0">Kode ${esc(s.id)} · mulai ${fd(s.start)}${s.wa?` · <a href="https://wa.me/${esc(String(s.wa).replace(/^0/,'62').replace(/\D/g,''))}" style="color:var(--ac)">WhatsApp</a>`:''}</p><p style="font-size:14px">${Object.entries(s.mods||{}).map(([id,x])=>esc(nm[id]||id)+': pretes '+(x.pre==null?'-':x.pre)+' · postes terbaik '+(x.best||0)+' ('+(x.tries||0)+'x)'+(x.read?' · baca':'')+(x.post?' · poster':'')+((x.leaves||0)?' · keluar halaman saat tes '+x.leaves+'x':'')).join('<br>')||'Belum mengerjakan modul.'}</p>${s.maps?`<p style="font-size:14px">Ulasan Maps: ${s.maps.stars} bintang</p>`:''}${s.fb?`<p style="font-size:14px">Ulasan belajar: ${s.fb.stars} bintang${s.fb.txt?' · "'+esc(s.fb.txt)+'"':''}</p>`:''}<p style="margin-top:10px"><button class="btn sm red" data-a="cpdel" data-i="${i}" type="button">Hapus</button></p></div>`).join('')||'<div class="empty">Belum ada peserta.</div>';
   return `<p class="sub" style="margin-bottom:12px">Peserta pelatihan mandiri, terbaru di atas (${CP.length} peserta, ${CP.filter(s=>s.done).length} selesai).</p><p style="margin-bottom:14px"><button class="btn sm alt" data-a="cpreload" type="button">Muat ulang</button></p>`+rows;
 }
 /* ===== Admin ===== */
@@ -906,6 +940,26 @@ async function post(o){const r=await fetch(API,{method:'POST',headers:{'Content-
 document.addEventListener('input',e=>{const ccp=e.target.dataset?.cc;if(ccp){let v=e.target.type==='checkbox'?e.target.checked:e.target.value;if(e.target.dataset.num!==undefined)v=+v;setC(ccp,v);CCD=true;return}if(e.target.id==='abgc'){D.adm.bg=e.target.value;applyTheme();return}if(e.target.id==='adim'){D.adm.dim=e.target.value/100;const v=$('#adv');if(v)v.textContent=e.target.value+'%';applyTheme();return}const sp=e.target.dataset?.spw;if(sp!==undefined){SPW[sp]=e.target.value;return}const cc=e.target.dataset?.c;if(cc){const[i,f]=cc.split('.');C[i][f]=e.target.value;CD=true;return}const p=e.target.dataset?.p;if(p){set(p,e.target.type==='checkbox'?e.target.checked:e.target.value);draw()}});
 async function bmp(f){try{return await createImageBitmap(f)}catch(e){return await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f)})}}
 document.addEventListener('change',async e=>{
+  const cm=e.target.dataset?.ccmat;
+  if(cm!==undefined&&e.target.files[0]){
+    const f=e.target.files[0],i=+cm,nm=f.name.toLowerCase();msg('Membaca file…');
+    try{
+      if(f.size>8*1048576)throw 'Ukuran file maksimal 8 MB';
+      const buf=await f.arrayBuffer();
+      if(nm.endsWith('.pdf')){
+        const t=await pdfText(buf);
+        const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+        msg('Mengunggah PDF…');
+        const r=await post({action:'course_matup',name:f.name,b64:b64,old:(CC.mods[i].file||{}).fid||''});if(r.error)throw r.error;
+        CC.mods[i].file={type:'pdf',name:f.name,fid:r.fid,pages:t.pages,text:t.text.replace(/[ \t]+\n/g,'\n').slice(0,40000),slides:[]};
+      }else if(nm.endsWith('.pptx')){
+        const sl=await pptxSlides(buf);if(!sl.length)throw 'Teks slide tidak terbaca';
+        CC.mods[i].file={type:'pptx',name:f.name,fid:'',pages:sl.length,text:sl.join('\n').slice(0,40000),slides:sl};
+      }else throw 'Pakai file PDF atau PPTX (PPT lama: simpan ulang sebagai PPTX atau PDF)';
+      CCD=true;adm();msg('Materi terpasang. Klik Simpan agar tersimpan.');
+    }catch(x){msg('Gagal: '+x)}
+    return;
+  }
   const cu=e.target.dataset?.ccup;
   if(cu&&e.target.files[0]){
     msg('Mengunggah poster…');
@@ -983,10 +1037,17 @@ document.addEventListener('click',async e=>{
   if(a==='chdel'&&confirm('Hapus percakapan ini?')){await post({action:'chat_del',id:CHS[I].id});CHS.splice(I,1);adm()}
   if(a==='chall'&&confirm('Hapus SEMUA riwayat chat?')){await post({action:'chat_clear'});CHS=[];adm()}
   if(a==='chreload'){CHS=null;CHL=0;adm()}
-  if(a==='cmadd'){CC.mods.push({id:'m'+Date.now(),title:'Modul baru',pass:80,materi:'',poster:'',qs:[]});CCD=true;adm()}
+  if(a==='cmadd'){CC.mods.push({id:'m'+Date.now(),title:'Modul baru',pass:80,take:10,materi:'',poster:'',file:null,qpre:[],qpost:[]});CCD=true;adm()}
   if(a==='cmdel'&&confirm('Hapus modul ini beserta soalnya?')){CC.mods.splice(I,1);CCD=true;adm()}
-  if(a==='cqadd'){CC.mods[I].qs.push({q:'',o:['','','',''],a:0});CCD=true;adm()}
-  if(a==='cqdel'){CC.mods[I].qs.splice(+b.dataset.j,1);CCD=true;adm()}
+  if(a==='cqadd'){CC.mods[I][b.dataset.k].push({q:'',o:['','','',''],a:0});CCD=true;adm()}
+  if(a==='cqdel'){CC.mods[I][b.dataset.k].splice(+b.dataset.j,1);CCD=true;adm()}
+  if(a==='cgen'){
+    const m=CC.mods[I],o=$('#gs'+I),per=Math.max(3,Math.min(25,+$('#gn'+I).value||12)),text=((m.file&&m.file.text)||'')+'\n'+(m.materi||'');
+    if(text.trim().length<200){o.textContent='Unggah materi PDF atau PPTX dulu (teksnya belum ada atau terlalu sedikit, PDF hasil scan tidak terbaca).';return}
+    o.textContent='AI sedang membuat soal… (bisa 20 sampai 60 detik)';
+    try{const r=await post({action:'course_gen',text:text.slice(0,24000),n:per*2});if(r.error)throw r.error;const h2=Math.floor(r.qs.length/2);m.qpre=r.qs.slice(0,h2);m.qpost=r.qs.slice(h2);CCD=true;adm();msg('Soal dibuat: '+m.qpre.length+' pretes dan '+m.qpost.length+' postes. Periksa lalu klik Simpan.')}
+    catch(x){o.textContent='Gagal: '+x}
+  }
   if(a==='ccreload'){CC=null;CCL=0;CCE=0;adm()}
   if(a==='cpreload'){CP=null;CPL=0;adm()}
   if(a==='cpdel'&&confirm('Hapus peserta ini?')){await post({action:'course_del',id:CP[I].id});CP.splice(I,1);adm()}
@@ -1097,25 +1158,32 @@ size();apply();
 })();
 {const mb=$('#menuBtn'),ln=$('.links'),cl=()=>{ln.classList.remove('open');mb.setAttribute('aria-expanded',false)};mb.onclick=()=>mb.setAttribute('aria-expanded',ln.classList.toggle('open'));ln.addEventListener('click',cl);addEventListener('resize',cl)}
 /* ===== Pelatihan mandiri (peserta) ===== */
-let SCP='',SCS=null,SCV='home',SCSTAR=0,SCRES=null,SCT=-1,SCM='',SCFT='';
+let SCP='',SCS=null,SCV='home',SCSTAR=0,SCRES=null,SCM='',SCFT='';
 try{SCP=localStorage.getItem('rhc_pid')||''}catch(e){}
 const scApi=async o=>{try{return await(await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)})).json()}catch(e){return{err:'Koneksi bermasalah. Coba lagi.'}}};
 const scBr=t=>esc(t).replace(/\n/g,'<br>');
 const scStars=cur=>'<div class="stars" role="group" aria-label="Pilih bintang">'+[1,2,3,4,5].map(i=>`<button type="button" data-a="star" data-v="${i}" class="${i<=cur?'on':''}" aria-label="${i} bintang">★</button>`).join('')+'</div>';
 async function scLoad(){const r=await scApi({action:'course_state',pid:SCP});if(r.err){if(/tidak ditemukan/.test(r.err)){SCP='';try{localStorage.removeItem('rhc_pid')}catch(e){}}SCS=null;return r.err}SCS=r.state;return ''}
 function scCur(){const m=SCS.mods;for(let i=0;i<m.length;i++)if(!m[i].done)return 'mod'+i;if(!SCS.maps.ok)return 'maps';if(!SCS.fb.ok)return 'fb';return 'cert'}
-async function scInit(){SCM='';SCRES=null;SCT=-1;SCSTAR=0;if(SCP){$('#scB').innerHTML='<p class="scs">Memuat…</p>';const e=await scLoad();if(!e)SCV=scCur();else SCM=e}scRender()}
+async function scInit(){SCM='';SCRES=null;SCQ=null;SCMAT=-1;SCSTAR=0;if(SCP){$('#scB').innerHTML='<p class="scs">Memuat…</p>';const e=await scLoad();if(!e)SCV=scCur();else SCM=e}scRender()}
 function scHome(){return `<div class="scc"><h3>${esc((D.course||{}).title||'Pelatihan Mandiri')}</h3><p>${esc((D.course||{}).intro||'')}</p><p class="scs">Alur: pretes, materi, dan poster di setiap modul, lalu ulasan, dan terakhir sertifikat yang bisa diunduh dalam bentuk JPG atau PDF.</p>${SCM?`<div class="scr no">${esc(SCM)}</div>`:''}<label class="l" for="scName">Nama lengkap (tercetak di sertifikat)</label><input type="text" id="scName" maxlength="60" autocomplete="name"><label class="l" for="scWa">Nomor WhatsApp (opsional)</label><input type="text" id="scWa" inputmode="tel" maxlength="16"><p style="margin-top:14px"><button class="btn" data-a="scstart" type="button">Mulai belajar</button></p></div><div class="scc"><b>Sudah punya kode belajar?</b><input type="text" id="scCode" maxlength="10" placeholder="Contoh: A1B2C3D4" style="text-transform:uppercase;margin-top:8px"><p style="margin-top:12px"><button class="btn alt" data-a="scresume" type="button">Lanjutkan</button></p></div>`}
 function scMod(i){
   const m=SCS.mods[i];if(!m||!m.unlocked)return '<div class="scc">Modul ini terkunci. Selesaikan modul sebelumnya dulu.</div>';
-  let h=`<h3>Modul ${i+1}: ${esc(m.title)}</h3><p class="scs">Modul selesai bila nilai pretes minimal ${m.pass}, materi sudah dibaca, dan poster sudah dipelajari.</p>`;
-  h+=`<div class="scc"><div class="sct"><b>1. Pretes</b><span class="${m.best>=m.pass?'okc':''}">Nilai terbaik: ${m.best} (minimal ${m.pass})</span></div>`;
-  if(SCT===i)h+=m.qs.map((q,j)=>`<div class="qq"><b>${j+1}. ${esc(q.q)}</b>${q.o.map((o,k)=>o?`<label><input type="radio" name="q${j}" value="${k}"><span>${esc(o)}</span></label>`:'').join('')}</div>`).join('')+`<button class="btn" data-a="scsend" data-i="${i}" type="button">Kirim jawaban</button>`;
-  else h+=`<p>${m.nq} soal pilihan ganda. Boleh diulang sampai lulus.</p><button class="btn sm" data-a="sctest" data-i="${i}" type="button">${m.best?'Ulangi pretes':'Mulai pretes'}</button>`;
-  if(SCRES&&SCRES.i===i)h+=`<div class="scr ${SCRES.pass?'ok':'no'}">Nilai Anda ${SCRES.score} dari 100. ${SCRES.pass?'Lulus!':'Belum lulus, minimal '+m.pass+'. Pelajari materi lalu ulangi pretes.'}</div>`;
-  h+='</div>';
-  h+=`<div class="scc"><div class="sct"><b>2. Materi</b><span class="${m.read?'okc':''}">${m.read?'Sudah dibaca':'Belum dibaca'}</span></div><div class="scm">${m.materi?scBr(m.materi):'<span class="scs">Materi belum diisi admin.</span>'}</div>${m.read?'':`<p style="margin-top:12px"><button class="btn sm" data-a="scmark" data-i="${i}" data-w="read" type="button">Tandai sudah saya baca</button></p>`}</div>`;
-  h+=`<div class="scc"><div class="sct"><b>3. Poster</b><span class="${m.post?'okc':''}">${m.post?'Sudah dipelajari':'Belum dipelajari'}</span></div>${m.poster?`<img class="scp" src="${esc(m.poster)}" alt="Poster modul" data-a="scimg" data-i="${i}">`:'<span class="scs">Poster belum diunggah admin.</span>'}${m.post?'':`<p style="margin-top:12px"><button class="btn sm" data-a="scmark" data-i="${i}" data-w="post" type="button">Tandai sudah saya pelajari</button></p>`}</div>`;
+  const R=SCRES&&SCRES.i===i?SCRES:null;let n=0;
+  let h=`<h3>Modul ${i+1}: ${esc(m.title)}</h3><p class="scs">Urutan: ${m.hasPre?'pretes, ':''}materi, poster${m.hasPost?', postes. Modul selesai bila nilai postes minimal '+m.pass:''}.</p>`;
+  if(m.hasPre){n++;h+=`<div class="scc"><div class="sct"><b>${n}. Pretes</b><span class="${m.pre!=null?'okc':''}">${m.pre!=null?'Nilai pretes: '+m.pre:'Belum dikerjakan'}</span></div>${m.pre!=null?'<p class="scs">Pretes hanya sekali, untuk mengukur kemampuan awal. Tidak ada nilai minimal.</p>':`<p>Ukur kemampuan awal Anda sebelum belajar. Tidak ada nilai minimal.</p><button class="btn sm" data-a="sctest" data-i="${i}" data-k="pre" type="button">Mulai pretes</button>`}${R&&R.kind==='pre'?`<div class="scr ok">Nilai pretes Anda ${R.score}. Sekarang pelajari materi dan poster.</div>`:''}</div>`}
+  n++;
+  if(!m.matOpen)h+=`<div class="scc"><div class="sct"><b>${n}. Materi dan poster</b><span class="scs">Terkunci</span></div><p class="scs">Kerjakan pretes dulu untuk membuka.</p></div>`;
+  else{
+    h+=`<div class="scc"><div class="sct"><b>${n}. Materi</b><span class="${m.read?'okc':''}">${m.read?'Sudah dibaca':'Belum dibaca'}</span></div>`;
+    if(m.file)h+=`<p>${esc(m.file.name)} <span class="scs">(${m.file.type==='pdf'?'PDF':'slide PPT'})</span></p><button class="btn sm" data-a="scmat" data-i="${i}" type="button">${m.read?'Buka lagi materi':'Buka materi'}</button>`;
+    if(m.materi)h+=`<div class="scm" style="margin-top:10px">${scBr(m.materi)}</div>`;
+    if(!m.file&&!m.read)h+=`<p style="margin-top:12px"><button class="btn sm" data-a="scmark" data-i="${i}" data-w="read" type="button">Tandai sudah saya baca</button></p>`;
+    if(!m.file&&!m.materi)h+='<span class="scs">Materi belum diisi admin.</span>';
+    h+='</div>';n++;
+    h+=`<div class="scc"><div class="sct"><b>${n}. Poster</b><span class="${m.post?'okc':''}">${m.post?'Sudah dipelajari':'Belum dipelajari'}</span></div>${m.poster?`<img class="scp" src="${esc(m.poster)}" alt="Poster modul" data-a="scimg" data-i="${i}">`:'<span class="scs">Poster belum diunggah admin.</span>'}${m.post?'':`<p style="margin-top:12px"><button class="btn sm" data-a="scmark" data-i="${i}" data-w="post" type="button">Tandai sudah saya pelajari</button></p>`}</div>`;
+  }
+  if(m.hasPost){n++;h+=`<div class="scc"><div class="sct"><b>${n}. Postes</b><span class="${m.best>=m.pass?'okc':''}">Nilai terbaik: ${m.best} (minimal ${m.pass})</span></div>${m.postOpen?`<p>Boleh diulang sampai lulus. Soal dipilih acak dari bank soal.</p><button class="btn sm" data-a="sctest" data-i="${i}" data-k="post" type="button">${m.best?'Ulangi postes':'Mulai postes'}</button>`:'<p class="scs">Selesaikan pretes, materi, dan poster dulu untuk membuka postes.</p>'}${R&&R.kind==='post'?`<div class="scr ${R.pass?'ok':'no'}">Nilai Anda ${R.score} dari 100. ${R.pass?'Lulus!':'Belum lulus, minimal '+m.pass+'. Pelajari materi lagi lalu ulangi postes.'}</div>`:''}</div>`}
   if(m.done)h+=`<div class="scr ok">Modul ${i+1} selesai.</div><p><button class="btn" data-a="scnext" type="button">Lanjut</button></p>`;
   return h;
 }
@@ -1132,16 +1200,84 @@ function scCert(){
   return `<h3>Selamat, ${esc(c.name)}!</h3><div class="scc"><p>Anda telah menyelesaikan pelatihan. Nomor sertifikat: <b>${esc(c.no)}</b></p><img id="scCert" class="sccert" alt="Sertifikat"><div class="scb"><button class="btn" data-a="cjpg" type="button">Unduh JPG</button><button class="btn alt" data-a="cpdf" type="button">Unduh PDF</button></div></div>`;
 }
 async function scCertImg(){const c=SCS.cert;CUR={name:c.name,type:c.title,date:c.date,no:c.no,pub:true};$('#scCert').src=await certImg(CUR,false)}
+let SCQ=null,SCMAT=-1,SCLEAVE=0,SCSH=false,scGuardOn=false;
+function tcv(text,o){
+  o=o||{};const size=o.size||16,dpr=Math.min(devicePixelRatio||1,2),W=Math.max(180,Math.min(700,($('#scB').clientWidth||340)-(o.pad||70)));
+  const c=document.createElement('canvas'),font=(o.bold?'600 ':'400 ')+size+'px Poppins,Figtree,sans-serif',g0=c.getContext('2d');g0.font=font;
+  const lines=[];let cur='';String(text).split(/\s+/).forEach(w=>{const t=cur?cur+' '+w:w;if(g0.measureText(t).width>W&&cur){lines.push(cur);cur=w}else cur=t});lines.push(cur);
+  const lh=Math.round(size*1.5);c.width=W*dpr;c.height=(lines.length*lh+4)*dpr;c.style.width=W+'px';c.style.height=(lines.length*lh+4)+'px';
+  const g=c.getContext('2d');g.scale(dpr,dpr);g.font=font;g.fillStyle=o.color||'#f1f1f1';g.textBaseline='top';lines.forEach((l,k)=>g.fillText(l,0,k*lh+2));return c;
+}
+function scWm(){const c=document.createElement('canvas');c.width=440;c.height=240;const g=c.getContext('2d');g.translate(0,210);g.rotate(-.42);g.fillStyle='rgba(255,255,255,.1)';g.font='600 15px Poppins,sans-serif';const t=(SCS.name||'')+' · '+SCP+' · '+new Date().toLocaleDateString('id-ID');g.fillText(t,10,40);g.fillText(t,210,150);return c.toDataURL()}
+function scTestDom(){
+  const q=SCQ,box=document.createElement('div');box.className='sctest';
+  const h=document.createElement('h3');h.textContent=(q.kind==='pre'?'Pretes':'Postes')+' · Modul '+(q.i+1);box.appendChild(h);
+  const n=document.createElement('p');n.className='scs';n.textContent='Soal tampil sebagai gambar dengan tanda air nama Anda. Menyalin, mencetak, dan berpindah halaman dibatasi. Tetap di halaman ini sampai selesai.';box.appendChild(n);
+  q.items.forEach((it,j)=>{const d=document.createElement('div');d.className='qq';d.appendChild(tcv((j+1)+'. '+it.q,{bold:true,size:16,pad:60}));it.o.forEach((o,k)=>{const l=document.createElement('label'),r=document.createElement('input');r.type='radio';r.name='q'+j;r.value=k;l.appendChild(r);l.appendChild(tcv(o,{size:15,pad:120}));d.appendChild(l)});box.appendChild(d)});
+  const b=document.createElement('button');b.className='btn';b.type='button';b.dataset.a='scsend';b.textContent='Kirim jawaban';box.appendChild(b);
+  const x=document.createElement('button');x.className='btn alt';x.type='button';x.dataset.a='scquit';x.textContent='Keluar dari tes';x.style.marginLeft='10px';box.appendChild(x);
+  const wm=document.createElement('div');wm.className='scwm';wm.style.backgroundImage='url('+scWm()+')';box.appendChild(wm);
+  return box;
+}
+const scBlock=e=>{e.preventDefault();e.stopPropagation()};
+const scKey=e=>{const k=(e.key||'').toLowerCase();if(((e.ctrlKey||e.metaKey)&&['c','x','a','s','p','u','i','j'].includes(k))||e.key==='F12'||e.key==='PrintScreen'){e.preventDefault();e.stopPropagation()}};
+const scKeyUp=e=>{if(e.key==='PrintScreen'){try{navigator.clipboard.writeText(' ')}catch(x){}SCLEAVE++;scShield(true,true)}};
+const scVis=()=>{if(document.hidden||!document.hasFocus()){if(!SCSH)SCLEAVE++;scShield(true)}else scShield(false)};
+function scShield(on,timed){
+  let s=$('#scSh');if(!s){s=document.createElement('div');s.id='scSh';s.innerHTML='<div><b>Tes disembunyikan</b><br>Kembali ke halaman ini untuk melanjutkan.</div>';$('#sc').appendChild(s)}
+  SCSH=on;s.style.display=on?'flex':'none';
+  if(on&&timed)setTimeout(()=>{if(document.hasFocus()&&!document.hidden){SCSH=false;s.style.display='none'}},2500);
+}
+function scGuard(on){
+  $('#sc').classList.toggle('noc',on);
+  if(on===scGuardOn)return;scGuardOn=on;
+  const f=on?'addEventListener':'removeEventListener',sc=$('#sc');
+  ['copy','cut','paste','contextmenu','selectstart','dragstart'].forEach(ev=>sc[f](ev,scBlock,true));
+  document[f]('keydown',scKey,true);document[f]('keyup',scKeyUp,true);document[f]('visibilitychange',scVis);window[f]('blur',scVis);window[f]('focus',scVis);
+  if(!on)scShield(false);
+}
+async function scBegin(i,kind){
+  const m=SCS.mods[i];SCM='';SCRES=null;
+  const r=await scApi({action:'course_test',pid:SCP,mod:m.id,kind:kind});
+  if(r.err){SCM=r.err;return scRender()}
+  SCQ={i:i,kind:kind,items:r.items};SCLEAVE=0;scRender();$('#sc').scrollTop=0;
+}
+async function scMatDom(i){
+  const m=SCS.mods[i];$('#sc').classList.add('noc');
+  $('#scB').innerHTML=`<p><button class="btn alt sm" data-a="scback" type="button">‹ Kembali ke modul</button></p><h3>Materi · Modul ${i+1}</h3><div id="scMv" class="scmv"><p class="scs">Memuat materi…</p></div><div id="scEnd"></div><p class="scs" id="scEh">${m.read?'Materi ini sudah Anda baca.':'Gulir sampai akhir materi untuk menandainya selesai dibaca.'}</p>${m.read?'':`<p><button class="btn" id="scEb" data-a="scmark" data-i="${i}" data-w="read" type="button" disabled>Tandai sudah saya baca</button></p>`}`;
+  const r=await scApi({action:'course_mat',pid:SCP,mod:m.id}),v=$('#scMv');if(!v||SCMAT!==i)return;
+  if(r.err){v.innerHTML='<div class="scr no">'+esc(r.err)+'</div>';return}
+  v.innerHTML='';
+  try{
+    if(r.type==='pdf'){
+      await pdfLoad();const bin=atob(r.b64),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
+      const pdf=await pdfjsLib.getDocument({data:u}).promise,W=Math.min(780,v.clientWidth||340),dpr=Math.min(devicePixelRatio||1,2);
+      for(let p=1;p<=pdf.numPages;p++){
+        if(SCMAT!==i||!$('#scMv'))return;
+        const pg=await pdf.getPage(p),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:W/v0.width*dpr}),c=document.createElement('canvas');
+        c.width=vp.width;c.height=vp.height;c.style.width=W+'px';c.style.height=(vp.height/dpr)+'px';v.appendChild(c);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      }
+    }else if(r.type==='pptx')v.innerHTML=r.slides.map((s,k)=>`<div class="scslide"><small>Slide ${k+1}</small><div>${scBr(s)}</div></div>`).join('');
+    else v.innerHTML=`<div class="scm">${scBr(r.text||'Materi belum diisi admin.')}</div>`;
+  }catch(e){v.innerHTML='<div class="scr no">Materi gagal ditampilkan. Muat ulang halaman lalu coba lagi.</div>';return}
+  const end=$('#scEnd');if(!end)return;
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){const b=$('#scEb');if(b)b.disabled=false;const t=$('#scEh');if(t)t.textContent='Anda sudah sampai di akhir materi.';io.disconnect()}});io.observe(end);
+}
 function scRender(){
   const ft=$('#scFt');if(ft)SCFT=ft.value;
   $('#scT').textContent=(D.course&&D.course.title)||'Pelatihan Mandiri';
   $('#scK').innerHTML=SCP?`Kode belajar: <b>${esc(SCP)}</b> (simpan untuk melanjutkan)`:'';
-  if(!SCS){$('#scN').innerHTML='';$('#scB').innerHTML=scHome();return}
+  const nav=$('#scN');
+  if(!SCS){scGuard(false);nav.style.display='';nav.innerHTML='';$('#scB').innerHTML=scHome();return}
+  if(SCQ){scGuard(true);nav.style.display='none';const b=$('#scB');b.innerHTML='';if(SCM){const d=document.createElement('div');d.className='scr no';d.textContent=SCM;b.appendChild(d)}b.appendChild(scTestDom());return}
+  scGuard(false);
+  if(SCMAT>=0){nav.style.display='none';$('#sc').classList.add('noc');return}
+  nav.style.display='';
   const s=SCS,it=[];
   s.mods.forEach((m,i)=>it.push(['mod'+i,'Modul '+(i+1),m.done,m.unlocked]));
   if(s.maps.has)it.push(['maps','Ulasan Maps',s.maps.ok,s.maps.open]);
   it.push(['fb','Ulasan belajar',s.fb.ok,s.fb.open],['cert','Sertifikat',!!s.cert,!!s.cert]);
-  $('#scN').innerHTML=it.map(([k,l,d,u])=>`<button type="button" data-a="scv" data-k="${k}" class="${SCV===k?'on':''} ${d?'ok':''}" ${u?'':'disabled'}>${d?'✓ ':''}${l}</button>`).join('');
+  nav.innerHTML=it.map(([k,l,d,u])=>`<button type="button" data-a="scv" data-k="${k}" class="${SCV===k?'on':''} ${d?'ok':''}" ${u?'':'disabled'}>${d?'✓ ':''}${l}</button>`).join('');
   let h='';
   if(SCV.startsWith('mod'))h=scMod(+SCV.slice(3));else if(SCV==='maps')h=scMaps();else if(SCV==='fb')h=scFb();else if(SCV==='cert')h=scCert();
   $('#scB').innerHTML=(SCM?`<div class="scr no">${esc(SCM)}</div>`:'')+h;
@@ -1150,20 +1286,24 @@ function scRender(){
 async function dlJpg(){const a=document.createElement('a');a.href=await certImg(CUR,false,'image/jpeg');a.download=cfn(CUR)+'.jpg';document.body.appendChild(a);a.click();a.remove()}
 async function scClick(a,b,I){
   if(a==='scopen'){$('#sc').hidden=false;document.body.style.overflow='hidden';return scInit()}
-  if(a==='scx'){$('#sc').hidden=true;document.body.style.overflow='';return}
+  if(a==='scx'){SCQ=null;SCMAT=-1;scGuard(false);$('#sc').hidden=true;document.body.style.overflow='';return}
   if(a==='scstart'){const r=await scApi({action:'course_start',name:$('#scName').value,wa:$('#scWa').value});if(r.err){SCM=r.err;return scRender()}SCP=r.pid;try{localStorage.setItem('rhc_pid',SCP)}catch(e){}SCS=r.state;SCM='';SCV=scCur();return scRender()}
   if(a==='scresume'){SCP=$('#scCode').value.trim().toUpperCase();const e=await scLoad();if(e){SCM=e;return scRender()}try{localStorage.setItem('rhc_pid',SCP)}catch(x){}SCM='';SCV=scCur();return scRender()}
-  if(a==='scv'){SCV=b.dataset.k;SCM='';SCSTAR=0;return scRender()}
-  if(a==='scnext'){SCV=scCur();SCM='';SCRES=null;SCSTAR=0;return scRender()}
+  if(a==='scv'){SCV=b.dataset.k;SCM='';SCSTAR=0;SCRES=null;return scRender()}
+  if(a==='scnext'){SCV=scCur();SCM='';SCRES=null;SCSTAR=0;SCMAT=-1;return scRender()}
   if(a==='star'){SCSTAR=+b.dataset.v;return scRender()}
-  if(a==='sctest'){SCT=I;SCRES=null;SCM='';return scRender()}
+  if(a==='sctest')return scBegin(I,b.dataset.k);
+  if(a==='scquit'){SCQ=null;SCM='';return scRender()}
   if(a==='scsend'){
-    const m=SCS.mods[I],ans=m.qs.map((q,j)=>{const c=document.querySelector(`input[name="q${j}"]:checked`);return c?+c.value:-1});
+    const q=SCQ,ans=q.items.map((it,j)=>{const c=document.querySelector(`input[name="q${j}"]:checked`);return c?+c.value:-1});
     if(ans.includes(-1)){SCM='Jawab semua soal dulu.';return scRender()}
-    SCM='';const r=await scApi({action:'course_submit',pid:SCP,mod:m.id,ans:ans});if(r.err){SCM=r.err;return scRender()}
-    SCS=r.state;SCRES={i:I,score:r.score,pass:r.pass};SCT=-1;return scRender();
+    SCM='';const m=SCS.mods[q.i],r=await scApi({action:'course_submit',pid:SCP,mod:m.id,kind:q.kind,ans:ans,leaves:SCLEAVE});
+    if(r.err){SCM=r.err;SCQ=null;return scRender()}
+    SCS=r.state;SCRES={i:q.i,kind:q.kind,score:r.score,pass:r.pass};SCQ=null;return scRender();
   }
-  if(a==='scmark'){const r=await scApi({action:'course_mark',pid:SCP,mod:SCS.mods[I].id,what:b.dataset.w});if(r.err)SCM=r.err;else{SCS=r.state;SCM=''}return scRender()}
+  if(a==='scmat'){SCMAT=I;SCM='';$('#scN').style.display='none';return scMatDom(I)}
+  if(a==='scback'){SCMAT=-1;return scRender()}
+  if(a==='scmark'){const r=await scApi({action:'course_mark',pid:SCP,mod:SCS.mods[I].id,what:b.dataset.w});if(r.err)SCM=r.err;else{SCS=r.state;SCM='';if(b.dataset.w==='read')SCMAT=-1}return scRender()}
   if(a==='scimg'){$('#cmImg').src=SCS.mods[I].poster;$('#cmAct').innerHTML='<button class="btn alt" data-a="cclose" type="button">Tutup</button>';$('#cm').hidden=false;return}
   if(a==='scmaps'){
     if(!SCSTAR){SCM='Pilih jumlah bintang dulu.';return scRender()}
