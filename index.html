@@ -969,7 +969,10 @@ function adm(){
   $('#tab').innerHTML=h;
 }
 const msg=t=>{$('#msg').textContent=t};
-async function post(o){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({password:PW,...o})});return r.json()}
+async function post(o){
+  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({password:PW,...o})});return await r.json()}
+  catch(e){throw 'Server Apps Script tidak menjawab. Biasanya izin akses baru belum disetujui atau Code.gs belum di-deploy dengan versi terbaru (editor Apps Script: jalankan doGet lalu Izinkan, kemudian Terapkan > Kelola penerapan > Versi baru).'}
+}
 document.addEventListener('input',e=>{const ccp=e.target.dataset?.cc;if(ccp){let v=e.target.type==='checkbox'?e.target.checked:e.target.value;if(e.target.dataset.num!==undefined)v=+v;setC(ccp,v);CCD=true;return}if(e.target.id==='abgc'){D.adm.bg=e.target.value;applyTheme();return}if(e.target.id==='adim'){D.adm.dim=e.target.value/100;const v=$('#adv');if(v)v.textContent=e.target.value+'%';applyTheme();return}const sp=e.target.dataset?.spw;if(sp!==undefined){SPW[sp]=e.target.value;return}const cc=e.target.dataset?.c;if(cc){const[i,f]=cc.split('.');C[i][f]=e.target.value;CD=true;return}const p=e.target.dataset?.p;if(p){set(p,e.target.type==='checkbox'?e.target.checked:e.target.value);draw()}});
 async function bmp(f){try{return await createImageBitmap(f)}catch(e){return await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f)})}}
 document.addEventListener('change',async e=>{
