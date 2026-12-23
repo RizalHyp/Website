@@ -108,7 +108,7 @@ footer{padding-bottom:max(40px,calc(24px + env(safe-area-inset-bottom)))}
  .links a{padding:13px 0;font-size:18px;border-bottom:1px solid var(--line)}
  .links a:last-child{border-bottom:0}
 }
-@media(max-width:560px){#navwa{display:none}nav .w{gap:8px}.hero{padding:44px 0 60px}.hero p{font-size:17px}.about .portrait{width:min(300px,86%)}}
+@media(max-width:560px){nav .w{gap:8px}.hero{padding:44px 0 60px}.hero p{font-size:17px}.about .portrait{width:min(300px,86%)}}
 @media(min-width:1600px){body{font-size:18px}.w{max-width:1320px}}
 @media(max-height:480px) and (orientation:landscape){.hero{padding:36px 0 44px}}
 
@@ -264,7 +264,6 @@ body.adm::before{display:none}
 #site .btn.alt:hover{background:rgba(255,255,255,.08)}
 #site nav{background:rgba(20,20,20,.55);border-bottom:1px solid rgba(255,255,255,.06)}
 #site .logo{color:#fff}#site .links a{color:#cfcfcf}#site .links a:hover{color:#fff}
-#site #navwa{background:transparent;border:1px solid rgba(255,255,255,.55);color:#fff}
 #site .menu{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:#fff}
 #site .tick{background:rgba(255,255,255,.04);border-block:1px solid rgba(255,255,255,.07);color:#e9d46a}
 #site .tk span::after{color:#a8d86a}
@@ -499,7 +498,7 @@ body.adm::before{display:none}
 <div id="site">
 <nav><div class="w"><a class="logo" href="#" onclick="go('top');return false"><img id="logoN" alt="Logo Rizal Hypno Center" width="40" height="40">Rizal Hypno Center</a>
 <div class="links"><a id="navForm">Daftar Terapi</a><a id="navTrain">Daftar Pelatihan</a><a href="#" onclick="go('sertifikat');return false">Unduh Sertifikat</a><a id="navSc" href="#" onclick="go('selfcourse');return false" hidden>Belajar Mandiri</a><a href="#" onclick="go('materi');return false">Materi</a><a href="#" onclick="go('layanan');return false">Layanan</a><a href="#" onclick="go('profil');return false">Profil</a><a href="#" onclick="go('bayar');return false">Pembayaran</a></div>
-<a class="btn sm" id="navwa">Tanya via WhatsApp</a><button class="menu" id="menuBtn" type="button" aria-label="Buka menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></nav>
+<button class="menu" id="menuBtn" type="button" aria-label="Buka menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></nav>
 <div class="tick" id="tick" hidden><div class="tk" id="tk"></div></div>
 <header class="hero"><div class="rings"><i></i><i></i><i></i></div><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><svg class="hbadge" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="cp" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/></defs><text><textPath href="#cp">RIZAL HYPNO CENTER · SINCE 2015 · </textPath></text><circle cx="60" cy="60" r="4"/></svg><div class="w">
 <div><h1 id="hTag"></h1><p id="hSub"></p><a class="btn" id="heroForm">Daftar terapi</a> <a class="btn" id="heroTrain">Daftar pelatihan</a><br class="hbr"> <a class="btn alt" href="#" onclick="go('layanan');return false">Lihat layanan</a> <a class="btn alt" id="heroWa">Konsultasi dulu</a><div class="stat" id="hStat"></div></div>
@@ -534,7 +533,7 @@ body.adm::before{display:none}
 <div class="bar"><button class="btn" data-a="save">Simpan ke Google Drive</button><a class="btn alt" href="#">Lihat web</a><button class="btn alt" data-a="out">Keluar</button><span id="msg"></span></div>
 </main></div></div></div></div>
 
-<button id="cb" class="cbtn" type="button" aria-label="Chat dengan asisten" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chat</span></button>
+<button id="cb" class="cbtn" type="button" aria-label="Bantuan" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Bantuan</span></button>
 <div id="cw" class="cw" hidden role="dialog" aria-label="Chat dengan asisten"><header><img id="cwLogo" alt="" width="38" height="38"><div><b id="cwName"></b><small>Online · balasan cepat</small></div><button id="cwX" type="button" aria-label="Tutup chat">×</button></header><div id="cwM" class="cwm" aria-live="polite"></div><div id="cwC" class="cwc"></div><div class="cwf"><input id="cwI" maxlength="500" placeholder="Tulis pertanyaan Anda…" autocomplete="off" aria-label="Pesan"><button id="cwS" type="button" aria-label="Kirim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6z"/></svg></button></div><small class="cwn">Dijawab otomatis oleh asisten virtual, bukan pengganti konsultasi profesional. Percakapan disimpan untuk meningkatkan layanan.</small></div>
 <div id="sc" class="sc" hidden role="dialog" aria-label="Pelatihan mandiri"><div class="scw"><header class="sch"><div><b id="scT">Pelatihan Mandiri</b><div id="scK" class="scs"></div></div><button class="scx" data-a="scx" type="button" aria-label="Tutup">×</button></header><nav id="scN" class="scn"></nav><main id="scB"></main></div></div>
 <div id="am" class="modal" hidden><div class="mb"><img id="amImg" alt=""><h3 id="amT" style="font-size:26px;margin-bottom:6px"></h3><div class="tag" id="amD"></div><div id="amB" style="white-space:pre-line;margin-top:12px"></div><div class="mact"><button class="btn alt" data-a="aclose" type="button">Tutup</button></div></div></div>
@@ -590,7 +589,7 @@ function draw(){
   $('#aName').textContent=p.name;$('#aRole').textContent=p.role;$('#aBio').textContent=p.bio;
   $('#fAddr').innerHTML=esc(p.address)+(p.maps?` · <a href="${esc(p.maps)}">Lihat peta</a>`:'');
   $('#locAddr').textContent=p.address;const lm=$('#locMap');if(p.maps){lm.href=p.maps;lm.style.display=''}else lm.style.display='none';
-  $('#navwa').href=$('#heroWa').href=wa('Halo Admin Rizal Hypno Center, saya ingin bertanya.');
+  $('#heroWa').href=wa('Halo Admin Rizal Hypno Center, saya ingin bertanya.');
   $('#chips').innerHTML=[{id:'all',name:'Semua'},...D.types].map(t=>`<button class="chip ${filter===t.id?'on':''}" data-f="${esc(t.id)}">${esc(t.name)}</button>`).join('');
   const list=D.services.filter(s=>filter==='all'||s.type===filter);
   $('#grid').innerHTML=list.length?list.map(s=>{const t=D.types.find(x=>x.id===s.type);return `<article class="card"><a class="ph${s.poster?'':' np'}" ${s.poster?`href="${esc(s.poster)}"`:''}>${img(s.poster)}</a><div class="b"><span class="tag">${esc(t?.name)}</span><h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p><div class="price">${esc(s.price)}</div><a class="btn sm" href="${s.type==='terapi'?esc(FORM):s.type==='pelatihan'?esc(TRAIN):wa('Halo, saya ingin daftar: '+s.title)}">${s.type==='terapi'?'Daftar Terapi':s.type==='pelatihan'?'Daftar Pelatihan':'Daftar via WhatsApp'}</a></div></article>`}).join(''):'<div class="empty">Belum ada layanan di kategori ini.</div>';
@@ -1411,8 +1410,8 @@ let TRK=null;
   TRK=o=>{try{fetch(API,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:o.ev?'ev':'hit',vid,...o})}).catch(()=>{})}catch(e){}};
   let seen=false;try{seen=sessionStorage.getItem('rhc_s')}catch(e){}
   if(!seen){try{sessionStorage.setItem('rhc_s','1')}catch(e){}TRK({dev,br,os,ref,tz})}
-  const L={waFab:'WhatsApp (tombol hijau)',navwa:'WhatsApp (menu)',heroWa:'WhatsApp (hero)',navForm:'Daftar terapi',heroForm:'Daftar terapi',navTrain:'Daftar pelatihan',heroTrain:'Daftar pelatihan',csearch:'Cari sertifikat',mopen:'Buka materi',kartu:'Tombol daftar di kartu layanan'};
-  document.addEventListener('click',e=>{const a=e.target.closest('#waFab,#navForm,#heroForm,#navTrain,#heroTrain,#navwa,#heroWa,.card a.btn,[data-a="csearch"],[data-a="mopen"]');if(!a||!TRK)return;const k=a.id||a.dataset.a||'kartu';TRK({ev:L[k]||k})});
+  const L={waFab:'WhatsApp (tombol hijau)',heroWa:'WhatsApp (hero)',navForm:'Daftar terapi',heroForm:'Daftar terapi',navTrain:'Daftar pelatihan',heroTrain:'Daftar pelatihan',csearch:'Cari sertifikat',mopen:'Buka materi',kartu:'Tombol daftar di kartu layanan'};
+  document.addEventListener('click',e=>{const a=e.target.closest('#waFab,#navForm,#heroForm,#navTrain,#heroTrain,#heroWa,.card a.btn,[data-a="csearch"],[data-a="mopen"]');if(!a||!TRK)return;const k=a.id||a.dataset.a||'kartu';TRK({ev:L[k]||k})});
 })();
 addEventListener('hashchange',route);route();load();
 </script>
